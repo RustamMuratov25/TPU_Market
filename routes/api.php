@@ -6,6 +6,7 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\create_advertisements;
 use App\Http\Controllers\manage_advertisements;
 use App\Http\Controllers\mynotices;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\proverka_registr;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\search;
@@ -75,6 +76,13 @@ Route::post('/chats/{threadId}/read', [ChatController::class, 'markRead']);
 // --- Отзывы о товарах и продавцах (ReviewController) ---
 Route::get('/reviews', [ReviewController::class, 'index']);
 Route::post('/reviews', [ReviewController::class, 'store']);
+
+// --- Персональные уведомления пользователя (NotificationController) ---
+Route::get('/notifications', [NotificationController::class, 'index']);
+Route::post('/notifications', [NotificationController::class, 'store']);
+Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
+Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->whereNumber('id');
+Route::delete('/notifications', [NotificationController::class, 'clear']);
 
 // --- Мои объявления (mynotices) ---
 Route::get('/my-notices', [mynotices::class, 'myNotices']);

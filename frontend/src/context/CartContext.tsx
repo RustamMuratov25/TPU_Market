@@ -30,7 +30,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     items,
     selected: new Set(items.filter((i) => !unselected.has(i.id)).map((i) => i.id)),
     has: (id) => items.some((i) => i.id === id),
-    add: (l) => setItems((p) => (p.some((i) => i.id === l.id) ? p : [...p, l])),
+    add: (l) => {
+      if (l.status === 'reserved') return;
+      setItems((p) => (p.some((i) => i.id === l.id) ? p : [...p, l]));
+    },
     remove: (id) => setItems((p) => p.filter((i) => i.id !== id)),
     removeMany: (ids) => setItems((p) => p.filter((i) => !ids.includes(i.id))),
     toggle: (id) => setUnselected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; }),

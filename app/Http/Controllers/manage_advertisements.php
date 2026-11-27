@@ -164,6 +164,18 @@ class manage_advertisements extends Controller
             'status' => $request->input('status'),
         ]);
 
+        $statusLabels = [
+            'available'  => ['Объявление опубликовано', 'Товар активен и виден покупателям в каталоге', 'system'],
+            'draft'      => ['Снято с публикации', 'Объявление перенесено в черновики', 'system'],
+            'moderation' => ['Сохранено', 'Объявление сохранено в черновиках', 'system'],
+            'reserved'   => ['Бронь установлена', 'Товар забронирован, покупка временно недоступна', 'booking'],
+            'sold'       => ['Товар продан', 'Сделка успешно завершена', 'purchase'],
+        ];
+        if (isset($statusLabels[$ad->status])) {
+            [$title, $body, $notifType] = $statusLabels[$ad->status];
+            NotificationController::send($ad->user_id, $notifType, $title, "«{$ad->title}»: {$body}", '/my_notices', null, $ad->advertisements_id);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Статус объявления обновлен',
@@ -182,7 +194,11 @@ class manage_advertisements extends Controller
         }
 
         advertisements_images_model::where('advertisements_id', $ad->advertisements_id)->delete();
+        $title = $ad->title;
+        $ownerId = $ad->user_id;
         $ad->delete();
+
+        NotificationController::send($ownerId, 'system', 'Объявление удалено', "Карточка «{$title}» больше не видна покупателям", '/my_notices');
 
         return response()->json([
             'success' => true,

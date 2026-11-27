@@ -89,6 +89,21 @@ class ReviewController extends Controller
             'created_at'        => now(),
         ]);
 
+        if ($sellerId && $sellerId !== $authorId) {
+            $author = \App\Models\User::find($authorId);
+            $authorName = $author ? $author->username : 'Покупатель';
+            $starStr = str_repeat('★', $stars);
+            NotificationController::send(
+                $sellerId,
+                'system',
+                "Новый отзыв {$starStr} ({$stars}/5)",
+                "{$authorName}: «" . mb_strimwidth($text, 0, 70, '...') . "»",
+                $adId ? "/listing/{$adId}" : '/profile',
+                null,
+                $adId ?: null
+            );
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Отзыв успешно опубликован!',

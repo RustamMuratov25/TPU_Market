@@ -44,12 +44,7 @@ class proverka_registr extends Controller
                         'success' => true,
                         'message' => 'Авторизация успешна',
                         'token'   => $token,
-                        'user'    => [
-                            'user_id'  => $user->user_id,
-                            'username' => $user->username,
-                            'email'    => $user->email,
-                            'phone'    => $user->phone,
-                        ],
+                        'user'    => $this->formatUserData($user),
                     ]);
                 }
 
@@ -83,6 +78,10 @@ class proverka_registr extends Controller
     {
         $user = $request->user() ?? Auth::user();
 
+        if (!$user && session('user_id')) {
+            $user = User::find(session('user_id'));
+        }
+
         if (!$user && $request->filled('user_id')) {
             $user = User::find($request->input('user_id'));
         }
@@ -90,12 +89,7 @@ class proverka_registr extends Controller
         if ($user) {
             return response()->json([
                 'success' => true,
-                'user'    => [
-                    'user_id'  => $user->user_id,
-                    'username' => $user->username,
-                    'email'    => $user->email,
-                    'phone'    => $user->phone,
-                ],
+                'user'    => $this->formatUserData($user),
             ]);
         }
 
@@ -103,6 +97,38 @@ class proverka_registr extends Controller
             'success' => false,
             'message' => 'Пользователь не авторизован',
         ], 401);
+    }
+
+    private function formatUserData(User $user): array
+    {
+        $sellerId = $user->user_id;
+        $reviewsQuery = \App\Models\Review::where('seller_id', $sellerId);
+        $reviewsCount = $reviewsQuery->count();
+        $avgRating = $reviewsCount > 0 ? round((float)$reviewsQuery->avg('stars'), 1) : 5.0;
+
+        $activeCount = \App\Models\advertisements_model::where('user_id', $sellerId)
+            ->whereIn('status', ['active', 'available', 'bookable'])
+            ->count();
+
+        $soldCount = \App\Models\advertisements_model::where('user_id', $sellerId)
+            ->where('status', 'sold')
+            ->count();
+
+        $holdsCount = \App\Models\advertisements_model::where('user_id', $sellerId)
+            ->where('status', 'reserved')
+            ->count();
+
+        return [
+            'user_id'          => $user->user_id,
+            'username'         => $user->username,
+            'email'            => $user->email,
+            'phone'            => $user->phone,
+            'rating'           => $avgRating,
+            'reviews_count'    => $reviewsCount,
+            'active_ads_count' => $activeCount,
+            'deals_count'      => $soldCount,
+            'holds_count'      => $holdsCount,
+        ];
     }
 
     public function logoutWeb(Request $request)

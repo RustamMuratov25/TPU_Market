@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\proverka_registr;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +41,13 @@ Route::post('/api/chats/{threadId}/read', [ChatController::class, 'markRead']);
 // Отзывы о товарах и продавцах
 Route::get('/api/reviews', [ReviewController::class, 'index']);
 Route::post('/api/reviews', [ReviewController::class, 'store']);
+
+// Персональные уведомления пользователя
+Route::get('/api/notifications', [NotificationController::class, 'index']);
+Route::post('/api/notifications', [NotificationController::class, 'store']);
+Route::post('/api/notifications/read-all', [NotificationController::class, 'markAllRead']);
+Route::post('/api/notifications/{id}/read', [NotificationController::class, 'markRead']);
+Route::delete('/api/notifications', [NotificationController::class, 'clear']);
 
 // Главная витрина маркетплейса (SPA)
 Route::get('/glavnaya', function () {

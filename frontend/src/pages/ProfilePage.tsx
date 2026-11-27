@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CURRENT_USER } from '../data/mock';
 import { useAuth } from '../context/AuthContext';
@@ -26,8 +26,34 @@ export default function ProfilePage() {
 
   const fav = useFavorites();
   const { mine } = useListingsData();
-  const active = mine.filter((m) => m.status === 'available' || m.status === 'bookable' || m.status === 'active').length;
-  const holds = mine.filter((m) => m.status === 'reserved').length;
+
+  const [liveRating, setLiveRating] = useState<number | null>(user?.rating ?? null);
+  const [liveReviewsCount, setLiveReviewsCount] = useState<number>(user?.reviews_count ?? 0);
+
+  useEffect(() => {
+    if (user?.user_id) {
+      fetch(`/api/reviews?seller_id=${user.user_id}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.success) {
+            setLiveRating(data.average_rating ?? 5.0);
+            setLiveReviewsCount(data.total ?? 0);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [user?.user_id]);
+
+  const activeListings = mine.filter(
+    (m) => m.status === 'available' || m.status === 'bookable' || m.status === 'active'
+  );
+  const activeCount = user?.active_ads_count !== undefined ? user.active_ads_count : activeListings.length;
+  const holdsCount = user?.holds_count !== undefined ? user.holds_count : mine.filter((m) => m.status === 'reserved').length;
+  const dealsCount = user?.deals_count !== undefined ? user.deals_count : mine.filter((m) => m.status === 'sold').length;
+
+  const currentRating = liveRating !== null
+    ? liveRating
+    : (user?.rating !== undefined ? user.rating : 5.0);
 
   const displayName = user ? user.username : CURRENT_USER.name;
   const displayEmail = user ? user.email : 'sokolov@tpu.ru';
@@ -51,10 +77,22 @@ export default function ProfilePage() {
             </div>
           </div>
           <div className="profile__stats">
-            <span><b>4.85</b><small>рейтинг</small></span>
-            <span><b>14</b><small>сделок</small></span>
-            <span><b>{active}</b><small>активных</small></span>
-            <span><b>{holds}</b><small>бронь</small></span>
+            <span title={`Рейтинг продавца на основе ${liveReviewsCount} отзывов`}>
+              <b>{currentRating.toFixed(1)}</b>
+              <small>рейтинг</small>
+            </span>
+            <span>
+              <b>{dealsCount}</b>
+              <small>сделок</small>
+            </span>
+            <span>
+              <b>{activeCount}</b>
+              <small>активных</small>
+            </span>
+            <span>
+              <b>{holdsCount}</b>
+              <small>бронь</small>
+            </span>
           </div>
           <nav>
             {NAV.map(([v, l]) => (
@@ -87,6 +125,9 @@ export default function ProfilePage() {
                 Авторизованный пользователь: <b>{user?.username}</b> ({user?.email}) · ID в базе: {user?.user_id}
               </p>
               <div className="profile__quick">
+                <button className="btn btn--ghost" onClick={() => selectTab('listings')}>
+                  Мои объявления ({mine.length})
+                </button>
                 <button className="btn btn--ghost" onClick={() => selectTab('orders')}>
                   Заказы и брони
                 </button>
@@ -96,6 +137,26 @@ export default function ProfilePage() {
                 <button className="btn btn--ghost" onClick={() => logout()}>
                   Выйти
                 </button>
+              </div>
+
+              <div style={{ marginTop: '32px' }}>
+                <div className="card__row" style={{ alignItems: 'center', marginBottom: '16px' }}>
+                  <h3 style={{ margin: 0 }}>Активные объявления ({activeListings.length})</h3>
+                  {activeListings.length > 0 && (
+                    <button className="plain link" onClick={() => selectTab('listings')}>
+                      Все объявления ({mine.length}) →
+                    </button>
+                  )}
+                </div>
+                {activeListings.length > 0 ? (
+                  <div className="grid">
+                    {activeListings.map((l) => (
+                      <ListingCard key={l.id} l={l} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="state">У вас пока нет активных объявлений.</p>
+                )}
               </div>
             </div>
           )}

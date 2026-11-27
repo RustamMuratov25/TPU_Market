@@ -4,7 +4,6 @@ import type { Listing, NewListingInput, Status } from '../types';
 import { useNotifications } from './NotificationsContext';
 import { useAuth } from './AuthContext';
 
-interface Delta { created: Listing[]; removedIds: number[] }
 interface ListingsCtx {
   all: Listing[];
   mine: Listing[];
@@ -18,19 +17,21 @@ interface ListingsCtx {
 }
 
 const Ctx = createContext<ListingsCtx | null>(null);
-const KEY = 'studobmen.listingsDelta';
-
-function loadDelta(): Delta {
-  try { return JSON.parse(localStorage.getItem(KEY) ?? '{"created":[],"removedIds":[]}'); }
-  catch { return { created: [], removedIds: [] }; }
-}
 
 export function ListingsProvider({ children }: { children: ReactNode }) {
   const notif = useNotifications();
   const { user, token } = useAuth();
-  const [delta, setDelta] = useState<Delta>(loadDelta);
   const [backendItems, setBackendItems] = useState<Listing[]>([]);
   const [myBackendItems, setMyBackendItems] = useState<Listing[]>([]);
+
+  // Полностью удаляем старый кеш delta, чтобы фантомные дубликаты и черновики не зависали в браузере
+  useEffect(() => {
+    try {
+      localStorage.removeItem('studobmen.listingsDelta');
+    } catch {
+      /* noop */
+    }
+  }, []);
 
   // Загружаем общий список товаров (/api/products — block_with_tovar.php)
   const refresh = async () => {
@@ -71,37 +72,32 @@ export function ListingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refreshMine();
+    if (user?.user_id) {
+      refreshMine();
+    } else {
+      setMyBackendItems([]);
+    }
   }, [user, token]);
 
-  useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(delta)); } catch { /* noop */ }
-  }, [delta]);
-
   const all = useMemo<Listing[]>(() => {
-    const removed = new Set(delta.removedIds);
-    const createdIds = new Set(delta.created.map((c) => c.id));
-    const baseSource = backendItems.length > 0 ? backendItems : MOCK;
-    const base = baseSource.filter((l) => !removed.has(l.id) && !createdIds.has(l.id));
-    return [...delta.created, ...base];
-  }, [backendItems, delta]);
+    return backendItems.length > 0 ? backendItems : MOCK;
+  }, [backendItems]);
 
   const mine = useMemo(() => {
     if (myBackendItems.length > 0) {
-      const myIds = new Set(myBackendItems.map((m) => m.id));
-      const newlyCreated = delta.created.filter((c) => !myIds.has(c.id));
-      return [...newlyCreated, ...myBackendItems];
+      return myBackendItems;
     }
-
-    return all.filter((l) => {
-      if (user) {
-        return l.seller?.id === user.user_id || l.seller?.name === user.username;
-      }
-      return false;
-    });
-  }, [all, delta.created, myBackendItems, user]);
+    if (user) {
+      return all.filter((l) => l.seller?.id === user.user_id || l.seller?.name === user.username);
+    }
+    return [];
+  }, [all, myBackendItems, user]);
 
   const update = async (id: number, patch: Partial<Listing>) => {
+    // Оптимистичное обновление
+    setMyBackendItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+    setBackendItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -115,15 +111,8 @@ export function ListingsProvider({ children }: { children: ReactNode }) {
       console.warn('API update failed:', e);
     }
 
-    setDelta((d) => {
-      if (d.created.some((c) => c.id === id))
-        return { ...d, created: d.created.map((c) => (c.id === id ? { ...c, ...patch } : c)) };
-      const original = all.find((l) => l.id === id) || MOCK.find((l) => l.id === id);
-      if (!original) return d;
-      return { ...d, created: [{ ...original, ...patch, id }, ...d.created] };
-    });
-
     await refreshMine();
+    await refresh();
   };
 
   const add = async (input: NewListingInput, file?: File | null): Promise<number> => {
@@ -165,41 +154,27 @@ export function ListingsProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch (err) {
-      console.warn('API create advertisement failed, creating locally:', err);
+      console.warn('API create advertisement failed:', err);
     }
 
     const id = createdAd?.id || Date.now();
-    const currentName = user ? user.username : CURRENT_USER.name;
-    const listing: Listing = createdAd || {
-      ...input,
-      id,
-      createdAt: Date.now(),
-      seller: {
-        id: user?.user_id,
-        name: currentName,
-        rating: 4.85,
-        reviews: 14,
-        institute: CURRENT_USER.institute,
-      },
-    };
-
-    setDelta((d) => ({ ...d, created: [listing, ...d.created] }));
-
-    notif.push({
-      type: 'moderation',
-      title: input.status === 'draft' ? 'Черновик сохранён' : 'Отправлено на модерацию',
-      body: input.status === 'draft' ? 'Продолжите оформление в личном кабинете' : 'AI-проверка пройдена, студсовет на связи ~5 минут',
-      link: '/my_notices',
-      listingId: id,
-    });
+    if (createdAd) {
+      setMyBackendItems((prev) => [createdAd!, ...prev]);
+      setBackendItems((prev) => [createdAd!, ...prev]);
+    }
 
     await refresh();
     await refreshMine();
+    await notif.refresh();
 
     return id;
   };
 
   const updateStatus = async (id: number, status: Status) => {
+    // Оптимистичное обновление
+    setMyBackendItems((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)));
+    setBackendItems((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)));
+
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -213,20 +188,16 @@ export function ListingsProvider({ children }: { children: ReactNode }) {
       console.warn('API updateStatus failed:', e);
     }
 
-    await update(id, { status });
-
-    const map: Partial<Record<Status, [string, string]>> = {
-      available:  ['Объявление активно', 'Прошло модерацию и видно покупателям в каталоге'],
-      draft:      ['Снято с публикации', 'Возвращено в черновики'],
-      moderation: ['Отправлено на модерацию', 'Проверка студсоветом, ~5 минут'],
-      reserved:   ['Бронь установлена', 'Товар временно забронирован'],
-      sold:       ['Товар продан', 'Сделка успешно завершена'],
-    };
-    const m = map[status];
-    if (m) notif.push({ type: 'moderation', title: m[0], body: m[1], link: '/my_notices', listingId: id });
+    await refreshMine();
+    await refresh();
+    await notif.refresh();
   };
 
   const remove = async (id: number) => {
+    // Оптимистичное удаление
+    setMyBackendItems((prev) => prev.filter((item) => item.id !== id));
+    setBackendItems((prev) => prev.filter((item) => item.id !== id));
+
     try {
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -236,15 +207,9 @@ export function ListingsProvider({ children }: { children: ReactNode }) {
       console.warn('API remove failed:', e);
     }
 
-    setDelta((d) => d.created.some((c) => c.id === id)
-      ? { ...d, created: d.created.filter((c) => c.id !== id) }
-      : { ...d, removedIds: [...d.removedIds, id] });
-
-    setMyBackendItems((items) => items.filter((item) => item.id !== id));
-
-    notif.push({ type: 'system', title: 'Объявление удалено', body: 'Карточка больше не видна покупателям', link: '/my_notices' });
-
     await refresh();
+    await refreshMine();
+    await notif.refresh();
   };
 
   const value: ListingsCtx = {
@@ -254,7 +219,7 @@ export function ListingsProvider({ children }: { children: ReactNode }) {
     update,
     updateStatus,
     remove,
-    get: (id) => all.find((l) => l.id === id),
+    get: (id) => all.find((l) => l.id === id) || mine.find((l) => l.id === id),
     refresh,
     refreshMine,
   };

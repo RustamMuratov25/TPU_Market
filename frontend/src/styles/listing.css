@@ -6,8 +6,8 @@
 .gallery, .panel, .buybox, .seller-card, .terms { background: var(--card); border-radius: var(--r); padding: 16px; }
 .panel { display: grid; gap: 12px; }
 .panel h2, .terms h2 { margin: 0; font-size: 16px; }
-.gallery__main { position: relative; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: linear-gradient(135deg, #dfe7e2, #f1f4f2); display: grid; place-items: center; font-size: 64px; }
-.gallery__main img { width: 100%; height: 100%; object-fit: cover; }
+.gallery__main { position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 460px; border-radius: 10px; overflow: hidden; background: linear-gradient(135deg, #dfe7e2, #f1f4f2); display: flex; align-items: center; justify-content: center; font-size: 64px; }
+.gallery__main img { width: 100%; height: 100%; object-fit: contain; background: #111827; display: block; }
 .gallery__count { position: absolute; right: 10px; bottom: 10px; background: rgba(255,255,255,.92); padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; }
 .gallery__thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
 .gallery__thumbs button { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; aspect-ratio: 4 / 3; background: #e6ece8; }
@@ -33,4 +33,3 @@
 .review .card__row span:last-child { color: #f59e0b; }
 @media (max-width: 900px) { .detail { grid-template-columns: 1fr; } .detail__side { position: static; } }
 .plain { color: inherit; text-decoration: none; } .plain:hover { color: var(--green-dark); }
-.card__imglink { display: grid; place-items: center; width: 100%; height: 100%; color: inherit; text-decoration: none; }

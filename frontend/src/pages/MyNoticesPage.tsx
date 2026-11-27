@@ -7,13 +7,13 @@ import { timeAgo } from '../utils/date';
 import type { Listing, Status } from '../types';
 
 const BADGE: Record<string, [string, string]> = {
-  available:  ['АКТИВНО',   'badge--active'],
-  active:     ['АКТИВНО',   'badge--active'],
-  bookable:   ['ДОСТУПНО',  'badge--active'],
-  reserved:   ['БРОНЬ',     'badge--hold'],
-  moderation: ['МОДЕРАЦИЯ', 'badge--mod'],
-  sold:       ['ПРОДАНО',   'badge--sold'],
-  draft:      ['ЧЕРНОВИК',  'badge--sold'],
+  available:  ['АКТИВНО',        'badge--active'],
+  active:     ['АКТИВНО',        'badge--active'],
+  bookable:   ['АКТИВНО',        'badge--active'],
+  reserved:   ['ЗАБРОНИРОВАНО',  'badge--hold'],
+  moderation: ['ЧЕРНОВИК',       'badge--sold'],
+  sold:       ['ПРОДАНО',        'badge--sold'],
+  draft:      ['ЧЕРНОВИК',       'badge--sold'],
 };
 
 export default function MyNoticesPage() {
@@ -62,7 +62,6 @@ export default function MyNoticesPage() {
             Автор: <b>{user?.username}</b> ({user?.email}) · Управление через <code>manage_advertisements.php</code>
           </p>
         </div>
-        <Link to="/profile/new" className="btn btn--green">+ Подать объявление</Link>
       </div>
 
       <div className="chips" style={{ marginBottom: '20px' }}>
@@ -82,7 +81,7 @@ export default function MyNoticesPage() {
           className={`chip-btn ${filter === 'draft' ? 'is-active' : ''}`}
           onClick={() => setFilter('draft')}
         >
-          Черновики и модерация ({mine.filter((m) => m.status === 'draft' || m.status === 'moderation').length})
+          Черновики ({mine.filter((m) => m.status === 'draft' || m.status === 'moderation').length})
         </button>
         <button
           className={`chip-btn ${filter === 'other' ? 'is-active' : ''}`}
@@ -97,9 +96,6 @@ export default function MyNoticesPage() {
           <div style={{ fontSize: '48px', marginBottom: '12px' }}>📦</div>
           <h3>В этой категории пока нет объявлений</h3>
           <p className="muted">Вы можете разместить товар или услугу прямо сейчас.</p>
-          <Link to="/profile/new" className="btn btn--green" style={{ marginTop: '16px' }}>
-            + Подать объявление
-          </Link>
         </section>
       ) : (
         <div className="ml-list">
@@ -135,45 +131,45 @@ export default function MyNoticesPage() {
                         Редактировать
                       </button>
                     )}
-                    {l.status === 'draft' && (
+                    {(l.status === 'draft' || l.status === 'moderation') && (
                       <button
                         className="btn btn--green"
-                        onClick={() => updateStatus(l.id, 'moderation')}
+                        onClick={() => updateStatus(l.id, 'available')}
                       >
-                        Отправить на модерацию
+                        Опубликовать
                       </button>
                     )}
-                    {l.status === 'moderation' && (
+                    {(l.status === 'available' || l.status === 'active' || l.status === 'bookable') && (
                       <>
                         <button
                           className="btn btn--green"
-                          onClick={() => updateStatus(l.id, 'available')}
+                          onClick={() => updateStatus(l.id, 'reserved')}
                         >
-                          Опубликовать
+                          Забронировать
                         </button>
                         <button
                           className="btn btn--ghost"
                           onClick={() => updateStatus(l.id, 'draft')}
                         >
-                          В черновики
+                          Снять с публикации
                         </button>
                       </>
                     )}
-                    {l.status === 'available' && (
-                      <button
-                        className="btn btn--ghost"
-                        onClick={() => updateStatus(l.id, 'draft')}
-                      >
-                        Снять с публикации
-                      </button>
-                    )}
                     {l.status === 'reserved' && (
-                      <button
-                        className="btn btn--ghost"
-                        onClick={() => updateStatus(l.id, 'available')}
-                      >
-                        Отменить бронь
-                      </button>
+                      <>
+                        <button
+                          className="btn btn--green"
+                          onClick={() => updateStatus(l.id, 'available')}
+                        >
+                          Снять с брони
+                        </button>
+                        <button
+                          className="btn btn--ghost"
+                          onClick={() => updateStatus(l.id, 'draft')}
+                        >
+                          Снять с публикации
+                        </button>
+                      </>
                     )}
                     <button
                       className="link link--danger"

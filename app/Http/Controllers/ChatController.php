@@ -180,6 +180,21 @@ class ChatController extends Controller
             'sent_at'           => now(),
         ]);
 
+        if ($receiverId && $receiverId !== $userId) {
+            $sender = User::find($userId);
+            $senderName = $sender ? $sender->username : 'Пользователь';
+            $adTitle = $ad ? " («{$ad->title}»)" : '';
+            NotificationController::send(
+                $receiverId,
+                'message',
+                'Новое сообщение от ' . $senderName,
+                mb_strimwidth($text, 0, 70, '...') . $adTitle,
+                '/chats',
+                "ad_{$adId}_user_{$userId}",
+                $adId ?: null
+            );
+        }
+
         $threadId = "ad_{$adId}_user_{$receiverId}";
 
         return response()->json([

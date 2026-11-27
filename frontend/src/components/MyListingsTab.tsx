@@ -6,13 +6,13 @@ import { timeAgo } from '../utils/date';
 import type { Listing } from '../types';
 
 const BADGE: Record<string, [string, string]> = {
-  available:  ['АКТИВНО',   'badge--active'],
-  active:     ['АКТИВНО',   'badge--active'],
-  bookable:   ['ДОСТУПНО',  'badge--active'],
-  reserved:   ['БРОНЬ',     'badge--hold'],
-  moderation: ['МОДЕРАЦИЯ', 'badge--mod'],
-  sold:       ['ПРОДАНО',   'badge--sold'],
-  draft:      ['ЧЕРНОВИК',  'badge--sold'],
+  available:  ['АКТИВНО',        'badge--active'],
+  active:     ['АКТИВНО',        'badge--active'],
+  bookable:   ['АКТИВНО',        'badge--active'],
+  reserved:   ['ЗАБРОНИРОВАНО',  'badge--hold'],
+  moderation: ['ЧЕРНОВИК',       'badge--sold'],
+  sold:       ['ПРОДАНО',        'badge--sold'],
+  draft:      ['ЧЕРНОВИК',       'badge--sold'],
 };
 
 function Row({ l }: { l: Listing }) {
@@ -44,30 +44,30 @@ function Row({ l }: { l: Listing }) {
               Редактировать
             </button>
           )}
-          {l.status === 'draft' && (
-            <button className="btn btn--green" onClick={() => ctx.updateStatus(l.id, 'moderation')}>
-              Отправить на модерацию
+          {(l.status === 'draft' || l.status === 'moderation') && (
+            <button className="btn btn--green" onClick={() => ctx.updateStatus(l.id, 'available')}>
+              Опубликовать
             </button>
           )}
-          {l.status === 'moderation' && (
+          {(l.status === 'available' || l.status === 'active' || l.status === 'bookable') && (
             <>
-              <button className="btn btn--green" onClick={() => ctx.updateStatus(l.id, 'available')}>
-                Принять (демо)
+              <button className="btn btn--green" onClick={() => ctx.updateStatus(l.id, 'reserved')}>
+                Забронировать
               </button>
               <button className="btn btn--ghost" onClick={() => ctx.updateStatus(l.id, 'draft')}>
-                Вернуть в черновики
+                Снять с публикации
               </button>
             </>
           )}
-          {(l.status === 'available' || l.status === 'active') && (
-            <button className="btn btn--ghost" onClick={() => ctx.updateStatus(l.id, 'draft')}>
-              Снять с публикации
-            </button>
-          )}
           {l.status === 'reserved' && (
-            <button className="btn btn--ghost" onClick={() => ctx.updateStatus(l.id, 'available')}>
-              Отменить бронь
-            </button>
+            <>
+              <button className="btn btn--green" onClick={() => ctx.updateStatus(l.id, 'available')}>
+                Снять с брони
+              </button>
+              <button className="btn btn--ghost" onClick={() => ctx.updateStatus(l.id, 'draft')}>
+                Снять с публикации
+              </button>
+            </>
           )}
           <button
             className="link link--danger"
@@ -100,9 +100,6 @@ export function MyListingsTab() {
     <div>
       <div className="card__row" style={{ alignItems: 'center', marginBottom: '16px' }}>
         <h2 style={{ margin: 0 }}>Мои объявления ({mine.length})</h2>
-        <Link to="/profile/new" className="btn btn--green">
-          + Подать объявление
-        </Link>
       </div>
 
       <div className="chips" style={{ marginBottom: '16px' }}>
@@ -138,9 +135,6 @@ export function MyListingsTab() {
           <p className="state" style={{ margin: '8px 0' }}>
             {mine.length === 0 ? 'У вас пока нет объявлений.' : 'В этой вкладке нет объявлений.'}
           </p>
-          <Link to="/profile/new" className="btn btn--green" style={{ marginTop: '12px' }}>
-            + Подать объявление
-          </Link>
         </div>
       ) : (
         <div className="ml-list">

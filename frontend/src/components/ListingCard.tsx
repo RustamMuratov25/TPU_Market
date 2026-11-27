@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Listing } from '../types';
 import { timeAgo } from '../utils/date';
@@ -10,10 +11,48 @@ function Actions({ l }: { l: Listing }) {
   const cart = useCart();
   const chat = useChat();
   const inCart = cart.has(l.id);
-  if (l.status === 'reserved')
-    return <button className="btn btn--ghost btn--wide">Сообщить, если бронь спадет</button>;
+
+  if (l.status === 'sold') {
+    return (
+      <button
+        className="btn btn--ghost btn--wide"
+        disabled
+        style={{
+          opacity: 0.8,
+          cursor: 'not-allowed',
+          color: '#6b7280',
+          background: '#f3f4f6',
+          borderColor: '#e5e7eb',
+          fontWeight: 600,
+        }}
+      >
+        Продано
+      </button>
+    );
+  }
+
+  if (l.status === 'reserved') {
+    return (
+      <button
+        className="btn btn--ghost btn--wide"
+        disabled
+        style={{
+          opacity: 0.9,
+          cursor: 'not-allowed',
+          color: '#b45309',
+          background: '#fef3c7',
+          borderColor: '#fde68a',
+          fontWeight: 600,
+        }}
+      >
+        🔒 Забронировано
+      </button>
+    );
+  }
+
   if (l.offerType === 'free')
     return <button className="btn btn--dark btn--wide" disabled={inCart} onClick={() => cart.add(l)}>{inCart ? 'В корзине' : 'Забрать даром'}</button>;
+
   return (
     <>
       <button className="btn btn--dark" onClick={() => chat.openForListing(l)}>Написать</button>
@@ -25,15 +64,26 @@ function Actions({ l }: { l: Listing }) {
 }
 
 export function ListingCard({ l }: { l: Listing }) {
-  
+  const [imgFailed, setImgFailed] = useState(false);
   const favorites = useFavorites();
   const inFav = favorites.has(l.id);
+
+  const hasImage = Boolean(l.image && !imgFailed);
 
   return (
     <article className="card">
       <div className="card__img">
         <Link to={`/listing/${l.id}`} className="card__imglink" aria-label={l.title}>
-          {l.image ? <img src={l.image} alt="" loading="lazy" /> : <span aria-hidden>📦</span>}
+          {hasImage ? (
+            <img
+              src={l.image}
+              alt={l.title}
+              loading="lazy"
+              onError={() => setImgFailed(true)}
+            />
+          ) : (
+            <span aria-hidden>📦</span>
+          )}
         </Link>
         <span className="chip">{l.dorm}</span>
         <button
@@ -48,7 +98,13 @@ export function ListingCard({ l }: { l: Listing }) {
       <div className="card__body">
         <div className="card__row">
           <strong className="price">{l.price === 0 ? '0 ₽' : money(l.price)}</strong>
-          {l.offerType === 'free' && <span className="tag tag--free">Бесплатно</span>}
+          {l.status === 'reserved' ? (
+            <span className="badge badge--hold" style={{ position: 'static' }}>Забронировано</span>
+          ) : l.status === 'sold' ? (
+            <span className="badge badge--sold" style={{ position: 'static' }}>Продано</span>
+          ) : l.offerType === 'free' ? (
+            <span className="tag tag--free">Бесплатно</span>
+          ) : null}
           <time>{timeAgo(l.createdAt)}</time>
         </div>
         <h3 className="card__title"><Link to={`/listing/${l.id}`} className="plain">{l.title}</Link></h3>

@@ -20,7 +20,9 @@ export function CreateListingForm({ initial }: Props) {
   const [description, setDescription] = useState(initial?.description ?? '');
   const [category, setCategory] = useState(initial?.category ?? CATEGORIES[0]);
   const [offerType, setOfferType] = useState<OfferType>(initial?.offerType ?? 'sale');
-  const [price, setPrice] = useState(initial?.price ?? 0);
+  const [price, setPrice] = useState<number | ''>(
+    initial && initial.price > 0 ? initial.price : ''
+  );
   const [condition, setCondition] = useState<Condition>(initial?.condition ?? 'good');
   const [dorm, setDorm] = useState(initial?.dorm ?? DORMS[0]);
   const [image, setImage] = useState<string | undefined>(initial?.image);
@@ -38,10 +40,11 @@ export function CreateListingForm({ initial }: Props) {
 
   const submit = async (status: Status) => {
     setSubmitting(true);
+    const finalPrice = offerType === 'free' ? 0 : (price === '' ? 0 : Number(price));
     const input: NewListingInput = {
       title: title.trim() || 'Без названия',
       description: description.trim(),
-      price: offerType === 'free' ? 0 : price,
+      price: finalPrice,
       offerType, condition, category, dorm, image, status,
     };
     if (editing && initial) {
@@ -97,7 +100,19 @@ export function CreateListingForm({ initial }: Props) {
         <div className="chips">
           {OFFERS.map(([v, l]) => (
             <label key={v} className={offerType === v ? 'chip-btn is-active' : 'chip-btn'}>
-              <input type="radio" name="offer" checked={offerType === v} onChange={() => setOfferType(v)} /> {l}
+              <input
+                type="radio"
+                name="offer"
+                checked={offerType === v}
+                onChange={() => {
+                  setOfferType(v);
+                  if (v === 'free') {
+                    setPrice(0);
+                  } else if (price === 0) {
+                    setPrice('');
+                  }
+                }}
+              /> {l}
             </label>
           ))}
         </div>
@@ -108,9 +123,13 @@ export function CreateListingForm({ initial }: Props) {
           <input
             type="number"
             min={0}
+            placeholder="0"
             disabled={offerType === 'free'}
             value={offerType === 'free' ? 0 : price}
-            onChange={(e) => setPrice(Number(e.target.value) || 0)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setPrice(val === '' ? '' : Math.max(0, Number(val)));
+            }}
           />
           {offerType === 'free' && <small className="muted">Для «Даром» цена 0 ₽</small>}
         </label>

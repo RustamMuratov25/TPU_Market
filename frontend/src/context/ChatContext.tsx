@@ -127,6 +127,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [markOpen]);
 
   const openForListing = useCallback((l: Listing) => {
+    if (l.status === 'reserved') return;
     const id = ensureThread(l);
     setActiveId(id);
     markOpen(id);

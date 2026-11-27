@@ -35,9 +35,23 @@ export function FilterSidebar({ filters: f, onChange, onReset }: Props) {
       <fieldset>
         <legend>Цена, ₽</legend>
         <div className="range">
-          <input type="number" min={0} value={f.priceMin} onChange={(e) => onChange({ priceMin: Number(e.target.value) || 0 })} aria-label="Цена от" />
+          <input
+            type="number"
+            min={0}
+            placeholder="от"
+            value={f.priceMin ? f.priceMin : ''}
+            onChange={(e) => onChange({ priceMin: e.target.value ? Number(e.target.value) : 0 })}
+            aria-label="Цена от"
+          />
           <span>—</span>
-          <input type="number" min={0} value={f.priceMax} onChange={(e) => onChange({ priceMax: Number(e.target.value) || 0 })} aria-label="Цена до" />
+          <input
+            type="number"
+            min={0}
+            placeholder="до"
+            value={f.priceMax ? f.priceMax : ''}
+            onChange={(e) => onChange({ priceMax: e.target.value ? Number(e.target.value) : 0 })}
+            aria-label="Цена до"
+          />
         </div>
         <div className="quick">
           <button onClick={() => onChange({ priceMin: 0, priceMax: 500 })}>до 500 ₽</button>
@@ -62,7 +76,7 @@ export function FilterSidebar({ filters: f, onChange, onReset }: Props) {
 
       <fieldset>
         <legend>Статус сделки</legend>
-        <label><input type="checkbox" checked={f.onlyAvailable} onChange={(e) => onChange({ onlyAvailable: e.target.checked })} /> Без забронированных</label>
+        <label><input type="checkbox" checked={f.onlyAvailable} onChange={(e) => onChange({ onlyAvailable: e.target.checked })} /> Только доступные (без брони и проданных)</label>
       </fieldset>
     </aside>
   );

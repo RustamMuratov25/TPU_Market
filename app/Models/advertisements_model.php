@@ -87,6 +87,10 @@ class advertisements_model extends Model
         $rawStatus = $this->status ?: 'available';
         $status = ($rawStatus === 'active') ? 'available' : $rawStatus;
 
+        $reviewsQuery = Review::where('seller_id', $this->user_id);
+        $reviewsCount = $reviewsQuery->count();
+        $avgRating = $reviewsCount > 0 ? round((float)$reviewsQuery->avg('stars'), 1) : 5.0;
+
         return [
             'id'          => $this->advertisements_id,
             'title'       => $this->title,
@@ -107,8 +111,8 @@ class advertisements_model extends Model
                 'name'      => $this->user ? $this->user->username : 'Пользователь ТПУ',
                 'email'     => $this->user ? $this->user->email : '',
                 'phone'     => $this->user ? $this->user->phone : $this->number,
-                'rating'    => 4.9,
-                'reviews'   => 15,
+                'rating'    => $avgRating,
+                'reviews'   => $reviewsCount,
                 'institute' => 'ТПУ',
             ],
         ];

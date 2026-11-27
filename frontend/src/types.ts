@@ -8,6 +8,11 @@ export interface AuthUser {
   username: string;
   email: string;
   phone?: string | null;
+  rating?: number;
+  reviews_count?: number;
+  active_ads_count?: number;
+  deals_count?: number;
+  holds_count?: number;
 }
 
 export interface Seller {
@@ -50,7 +55,7 @@ export interface Filters {
 }
 
 export const DEFAULT_FILTERS: Filters = {
-  search: '', dorms: [], categories: [], priceMin: 0, priceMax: 15000,
+  search: '', dorms: [], categories: [], priceMin: 0, priceMax: 0,
   offerTypes: [], conditions: [], onlyAvailable: false, sort: 'new', page: 1,
 };
 

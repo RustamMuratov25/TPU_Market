@@ -39,9 +39,15 @@ export function OrdersTab() {
   const showX = tab === 'all' || tab === 'archive';
   const compRows = completed.filter((c) => tab === 'all' ? true : tab === 'buy' ? c.kind === 'buy' : tab === 'sell' ? c.kind !== 'buy' : false);
 
+  const formatHolds = (n: number) => {
+    if (n % 10 === 1 && n % 100 !== 11) return `${n} активная бронь`;
+    if ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100)) return `${n} активные брони`;
+    return `${n} активных броней`;
+  };
+
   return (
     <div className="orders">
-      <div className="orders__head"><strong>{counts.active} {counts.active === 1 ? 'активная бронь' : 'активных брони'}</strong>
+      <div className="orders__head"><strong>{formatHolds(counts.active)}</strong>
         <span className="muted">·</span><strong>{counts.buy + counts.sell} завершено</strong></div>
 
       {showB && bookings.map((b) => (

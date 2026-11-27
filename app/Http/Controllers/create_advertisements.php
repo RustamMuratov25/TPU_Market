@@ -96,6 +96,16 @@ class create_advertisements extends Controller
 
         $ad->load(['images', 'user', 'category']);
 
+        NotificationController::send(
+            $userId,
+            'moderation',
+            $status === 'draft' ? 'Черновик сохранён' : 'Объявление опубликовано',
+            "«{$ad->title}» успешно размещено в каталоге",
+            '/my_notices',
+            null,
+            $ad->advertisements_id
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Объявление успешно создано',
